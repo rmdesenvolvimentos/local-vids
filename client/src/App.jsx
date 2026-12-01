@@ -7,7 +7,9 @@ import {
   Check,
   Loader2,
   Combine,
-  Bot
+  Bot,
+  Undo2,
+  Redo2
 } from 'lucide-react';
 import { computeSceneTimings, findSceneAtTime } from './utils/time';
 import PreviewPlayer from './components/PreviewPlayer';
@@ -45,6 +47,10 @@ export default function App() {
   const rafRef = useRef(null);
   const lastFrameTimeRef = useRef(null);
   const saveTimerRef = useRef(null);
+  const historyRef = useRef([]);
+  const futureRef = useRef([]);
+  const lastHistoryPushRef = useRef(0);
+  const [, setHistoryTick] = useState(0);
 
   const showToast = useCallback((msg) => {
     setToast(msg);
@@ -79,6 +85,9 @@ export default function App() {
   const loadProject = useCallback(async (id) => {
     setIsPlaying(false);
     setCurrentTime(0);
+    historyRef.current = [];
+    futureRef.current = [];
+    setHistoryTick((t) => t + 1);
     const res = await fetch(`/api/projects/${id}`);
     const data = await res.json();
     setProject(data);
@@ -103,9 +112,20 @@ export default function App() {
     })();
   }, [fetchProjects, loadProject]);
 
-  // Debounced auto-save
-  const persistProject = useCallback((updatedProject) => {
-    setProject(updatedProject);
+  // Debounced auto-save with Undo/Redo history
+  const persistProject = useCallback((updatedProject, { skipHistory = false } = {}) => {
+    setProject((prev) => {
+      if (!skipHistory && prev) {
+        const now = Date.now();
+        if (now - lastHistoryPushRef.current > 600) {
+          historyRef.current = [...historyRef.current.slice(-39), prev];
+          futureRef.current = [];
+          lastHistoryPushRef.current = now;
+          setHistoryTick((t) => t + 1);
+        }
+      }
+      return updatedProject;
+    });
     setSaveStatus('saving');
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
     saveTimerRef.current = setTimeout(async () => {
@@ -117,6 +137,26 @@ export default function App() {
       setSaveStatus('saved');
     }, 500);
   }, []);
+
+  const handleUndo = useCallback(() => {
+    if (historyRef.current.length === 0 || !project) return;
+    const prevSnapshot = historyRef.current[historyRef.current.length - 1];
+    historyRef.current = historyRef.current.slice(0, -1);
+    futureRef.current = [...futureRef.current.slice(-39), project];
+    setHistoryTick((t) => t + 1);
+    persistProject(prevSnapshot, { skipHistory: true });
+    showToast('Ação desfeita (Ctrl+Z)');
+  }, [project, persistProject, showToast]);
+
+  const handleRedo = useCallback(() => {
+    if (futureRef.current.length === 0 || !project) return;
+    const nextSnapshot = futureRef.current[futureRef.current.length - 1];
+    futureRef.current = futureRef.current.slice(0, -1);
+    historyRef.current = [...historyRef.current.slice(-39), project];
+    setHistoryTick((t) => t + 1);
+    persistProject(nextSnapshot, { skipHistory: true });
+    showToast('Ação refeita (Ctrl+Y)');
+  }, [project, persistProject, showToast]);
 
   // Sync audio elements on seek, startOffset, or volume changes
   const syncAudioToTime = useCallback((t, playing) => {
@@ -281,6 +321,12 @@ export default function App() {
         } else {
           handleTogglePlay();
         }
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+        e.preventDefault();
+        handleUndo();
+      } else if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) {
+        e.preventDefault();
+        handleRedo();
       } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') {
         e.preventDefault();
         if (selectedSceneId) {
@@ -311,7 +357,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [syncMode, isPlaying, handleMarkSync, handleTogglePlay, selectedSceneId, selectedAudioTrack, handleDuplicateScene]);
+  }, [syncMode, isPlaying, handleMarkSync, handleTogglePlay, selectedSceneId, selectedAudioTrack, handleDuplicateScene, handleUndo, handleRedo]);
 
   // Handlers for sidebar actions
   const handleImportFolder = async (folderPath) => {
@@ -868,6 +914,24 @@ export default function App() {
         </div>
 
         <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1 mr-1">
+            <button
+              onClick={handleUndo}
+              disabled={historyRef.current.length === 0}
+              title="Desfazer (Ctrl+Z)"
+              className="p-1.5 rounded-lg bg-[#1d2230] hover:bg-[#262d40] disabled:opacity-30 border border-white/10 text-slate-200 cursor-pointer"
+            >
+              <Undo2 className="w-4 h-4" />
+            </button>
+            <button
+              onClick={handleRedo}
+              disabled={futureRef.current.length === 0}
+              title="Refazer (Ctrl+Y)"
+              className="p-1.5 rounded-lg bg-[#1d2230] hover:bg-[#262d40] disabled:opacity-30 border border-white/10 text-slate-200 cursor-pointer"
+            >
+              <Redo2 className="w-4 h-4" />
+            </button>
+          </div>
           <button
             onClick={async () => {
               await fetchProjects();
