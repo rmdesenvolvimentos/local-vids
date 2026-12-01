@@ -811,11 +811,15 @@ export default function App() {
       transition: project.settings?.defaultTransition || 'fade',
       transitionDuration: project.settings?.defaultTransitionDuration ?? 0.5
     };
-    const nextScenes = [...(project.scenes || []), newScene];
+    const scenes = project.scenes || [];
+    const selIdx = selectedSceneId ? scenes.findIndex((s) => s.id === selectedSceneId) : -1;
+    const nextScenes = selIdx !== -1
+      ? [...scenes.slice(0, selIdx + 1), newScene, ...scenes.slice(selIdx + 1)]
+      : [...scenes, newScene];
     persistProject({ ...project, scenes: nextScenes });
     setSelectedSceneId(newScene.id);
     setInspectorTab('caption');
-    showToast('Nova cena de título criada!');
+    showToast(selIdx !== -1 ? `Nova cena criada após a Cena #${selIdx + 1}!` : 'Nova cena de título criada!');
   };
 
   const handleImportSrt = async (file) => {
