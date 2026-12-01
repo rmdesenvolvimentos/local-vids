@@ -394,10 +394,11 @@ export default function App() {
     }
   };
 
-  const handleUploadImages = async (fileList) => {
+  const handleUploadImages = async (fileList, targetSceneId = null) => {
     setIsUploading(true);
     try {
       const formData = new FormData();
+      if (targetSceneId) formData.append('targetSceneId', targetSceneId);
       for (const f of fileList) formData.append('files', f);
       const res = await fetch(`/api/projects/${project.id}/images`, {
         method: 'POST',
@@ -434,14 +435,14 @@ export default function App() {
     }
   };
 
-  const handleImportImageUrl = useCallback(async (url) => {
+  const handleImportImageUrl = useCallback(async (url, targetSceneId = null) => {
     if (!project) return;
     setIsUploading(true);
     try {
       const res = await fetch(`/api/projects/${project.id}/import-image-url`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url })
+        body: JSON.stringify({ url, targetSceneId })
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Erro ao importar imagem da web');
@@ -1039,9 +1040,9 @@ export default function App() {
             onDuplicateScene={handleDuplicateScene}
             onDeleteScene={handleDeleteScene}
             onAddTitleScene={handleAddTitleScene}
-            onDropFiles={handleUploadImages}
+            onDropFiles={(files, targetId) => handleUploadImages(files, targetId ?? selectedSceneId)}
             onDropVideos={handleUploadVideos}
-            onDropImageUrl={handleImportImageUrl}
+            onDropImageUrl={(url, targetId) => handleImportImageUrl(url, targetId ?? selectedSceneId)}
             onPasteFromMenu={handlePasteFromClipboardButton}
           />
 
@@ -1071,6 +1072,7 @@ export default function App() {
             onCopyAudio={handleCopyAudio}
             onPasteAudio={handlePasteAudio}
             onReorderScene={handleReorderScene}
+            onDropFilesOnScene={(files, sceneId) => handleUploadImages(files, sceneId)}
             onDuplicateScene={handleDuplicateScene}
             onCopyStyle={handleCopyStyle}
             onPasteStyle={handlePasteStyle}

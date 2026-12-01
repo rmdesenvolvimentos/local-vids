@@ -57,6 +57,7 @@ export default function TimelinePanel({
   onCopyAudio,
   onPasteAudio,
   onReorderScene,
+  onDropFilesOnScene,
   onDuplicateScene,
   onCopyStyle,
   onPasteStyle,
@@ -561,7 +562,10 @@ export default function TimelinePanel({
                     }}
                     onDrop={(e) => {
                       e.preventDefault();
-                      if (dragFromIdx !== null && dragFromIdx !== s.index) {
+                      const droppedFiles = Array.from(e.dataTransfer?.files || []).filter((f) => !f.type.startsWith('video/'));
+                      if (droppedFiles.length > 0) {
+                        onDropFilesOnScene?.(droppedFiles, s.id);
+                      } else if (dragFromIdx !== null && dragFromIdx !== s.index) {
                         onReorderScene(dragFromIdx, s.index);
                       }
                       setDragFromIdx(null);

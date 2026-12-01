@@ -125,11 +125,12 @@ export default function PreviewPlayer({
   const handleStageDrop = (e) => {
     e.preventDefault();
     setIsDragOver(false);
+    const targetId = activeScene?.id || null;
     const files = Array.from(e.dataTransfer?.files || []);
     if (files.length > 0) {
       const videoFiles = files.filter((f) => f.type.startsWith('video/'));
       const imgFiles = files.filter((f) => !f.type.startsWith('video/'));
-      if (imgFiles.length > 0) onDropFiles?.(imgFiles);
+      if (imgFiles.length > 0) onDropFiles?.(imgFiles, targetId);
       if (videoFiles.length > 0) onDropVideos?.(videoFiles);
       return;
     }
@@ -140,7 +141,7 @@ export default function PreviewPlayer({
     const uriList = e.dataTransfer?.getData('text/uri-list') || e.dataTransfer?.getData('text/plain') || '';
     const targetUrl = (imgMatch?.[1] || uriList).trim();
     if (targetUrl && (targetUrl.startsWith('http://') || targetUrl.startsWith('https://') || targetUrl.startsWith('data:image/'))) {
-      onDropImageUrl?.(targetUrl);
+      onDropImageUrl?.(targetUrl, targetId);
     }
   };
 

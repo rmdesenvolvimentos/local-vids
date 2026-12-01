@@ -200,7 +200,33 @@ app.post('/api/projects/:id/images', upload.array('files', 2000), async (req, re
       });
     }
 
-    project.scenes = [...(project.scenes || []), ...newScenes];
+    const targetSceneId = req.body?.targetSceneId || null;
+    const existingScenes = [...(project.scenes || [])];
+    const targetIdx = targetSceneId ? existingScenes.findIndex((s) => s.id === targetSceneId) : -1;
+
+    if (targetIdx !== -1 && newScenes.length > 0) {
+      const target = existingScenes[targetIdx];
+      if (target.type === 'title' && !target.filename) {
+        // Fill the blank title scene with the first image, insert rest after
+        const [first, ...rest] = newScenes;
+        const filled = {
+          ...target,
+          ...first,
+          id: target.id,
+          type: 'image',
+          duration: target.duration,
+          transition: target.transition,
+          transitionDuration: target.transitionDuration
+        };
+        existingScenes.splice(targetIdx, 1, filled, ...rest);
+      } else {
+        existingScenes.splice(targetIdx + 1, 0, ...newScenes);
+      }
+      project.scenes = existingScenes;
+    } else {
+      project.scenes = [...existingScenes, ...newScenes];
+    }
+
     writeProjectJson(req.params.id, project);
     res.json({ added: newScenes.length, project });
   } catch (err) {
@@ -214,7 +240,7 @@ app.post('/api/projects/:id/import-image-url', async (req, res) => {
     const project = readProjectJson(req.params.id);
     if (!project) return res.status(404).json({ error: 'Projeto não encontrado' });
 
-    const { url } = req.body || {};
+    const { url, targetSceneId } = req.body || {};
     if (!url || typeof url !== 'string') {
       return res.status(400).json({ error: 'URL de imagem inválida.' });
     }
@@ -272,9 +298,33 @@ app.post('/api/projects/:id/import-image-url', async (req, res) => {
       transitionDuration: project.settings?.defaultTransitionDuration ?? 0.5
     };
 
-    project.scenes = [...(project.scenes || []), newScene];
+    const existingScenes = [...(project.scenes || [])];
+    const targetIdx = targetSceneId ? existingScenes.findIndex((s) => s.id === targetSceneId) : -1;
+    let finalScene = newScene;
+
+    if (targetIdx !== -1) {
+      const target = existingScenes[targetIdx];
+      if (target.type === 'title' && !target.filename) {
+        finalScene = {
+          ...target,
+          ...newScene,
+          id: target.id,
+          type: 'image',
+          duration: target.duration,
+          transition: target.transition,
+          transitionDuration: target.transitionDuration
+        };
+        existingScenes.splice(targetIdx, 1, finalScene);
+      } else {
+        existingScenes.splice(targetIdx + 1, 0, newScene);
+      }
+      project.scenes = existingScenes;
+    } else {
+      project.scenes = [...existingScenes, newScene];
+    }
+
     writeProjectJson(req.params.id, project);
-    res.json({ added: 1, scene: newScene, project });
+    res.json({ added: 1, scene: finalScene, project });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -318,7 +368,33 @@ app.post('/api/projects/:id/videos', upload.array('files', 100), async (req, res
       });
     }
 
-    project.scenes = [...(project.scenes || []), ...newScenes];
+    const targetSceneId = req.body?.targetSceneId || null;
+    const existingScenes = [...(project.scenes || [])];
+    const targetIdx = targetSceneId ? existingScenes.findIndex((s) => s.id === targetSceneId) : -1;
+
+    if (targetIdx !== -1 && newScenes.length > 0) {
+      const target = existingScenes[targetIdx];
+      if (target.type === 'title' && !target.filename) {
+        // Fill the blank title scene with the first image, insert rest after
+        const [first, ...rest] = newScenes;
+        const filled = {
+          ...target,
+          ...first,
+          id: target.id,
+          type: 'image',
+          duration: target.duration,
+          transition: target.transition,
+          transitionDuration: target.transitionDuration
+        };
+        existingScenes.splice(targetIdx, 1, filled, ...rest);
+      } else {
+        existingScenes.splice(targetIdx + 1, 0, ...newScenes);
+      }
+      project.scenes = existingScenes;
+    } else {
+      project.scenes = [...existingScenes, ...newScenes];
+    }
+
     writeProjectJson(req.params.id, project);
     res.json({ added: newScenes.length, project });
   } catch (err) {
@@ -390,7 +466,33 @@ app.post('/api/projects/:id/import-folder', async (req, res) => {
     );
 
     newScenes.push(...results.filter(Boolean));
-    project.scenes = [...(project.scenes || []), ...newScenes];
+    const targetSceneId = req.body?.targetSceneId || null;
+    const existingScenes = [...(project.scenes || [])];
+    const targetIdx = targetSceneId ? existingScenes.findIndex((s) => s.id === targetSceneId) : -1;
+
+    if (targetIdx !== -1 && newScenes.length > 0) {
+      const target = existingScenes[targetIdx];
+      if (target.type === 'title' && !target.filename) {
+        // Fill the blank title scene with the first image, insert rest after
+        const [first, ...rest] = newScenes;
+        const filled = {
+          ...target,
+          ...first,
+          id: target.id,
+          type: 'image',
+          duration: target.duration,
+          transition: target.transition,
+          transitionDuration: target.transitionDuration
+        };
+        existingScenes.splice(targetIdx, 1, filled, ...rest);
+      } else {
+        existingScenes.splice(targetIdx + 1, 0, ...newScenes);
+      }
+      project.scenes = existingScenes;
+    } else {
+      project.scenes = [...existingScenes, ...newScenes];
+    }
+
     writeProjectJson(req.params.id, project);
     res.json({ added: newScenes.length, project });
   } catch (err) {
