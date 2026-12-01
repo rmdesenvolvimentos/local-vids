@@ -440,11 +440,12 @@ app.post('/api/projects/:id/audio/:type', upload.single('file'), async (req, res
   }
 });
 
-// Add extra audio track (multiple music tracks or SFX)
+// Add extra audio track (multiple music tracks, sequential narration, or SFX)
 app.post('/api/projects/:id/audio-tracks', upload.single('file'), async (req, res) => {
   try {
     const { id } = req.params;
     const kind = req.body?.kind === 'sfx' ? 'sfx' : req.body?.kind === 'narration' ? 'narration' : 'music';
+    const sequential = req.body?.sequential === 'true' || req.body?.sequential === true;
     const project = readProjectJson(id);
     if (!project) return res.status(404).json({ error: 'Projeto não encontrado' });
     if (!req.file) return res.status(400).json({ error: 'Nenhum arquivo enviado' });
@@ -465,15 +466,33 @@ app.post('/api/projects/:id/audio-tracks', upload.single('file'), async (req, re
 
     project.audio = project.audio || { narration: null, music: null, tracks: [], autoDucking: true };
     project.audio.tracks = project.audio.tracks || [];
+
+    let startOffset = 0;
+    if (sequential) {
+      let maxEnd = 0;
+      if (kind === 'narration' && project.audio.narration) {
+        maxEnd = Math.max(maxEnd, (project.audio.narration.startOffset || 0) + (project.audio.narration.duration || 0));
+      }
+      if (kind === 'music' && project.audio.music) {
+        maxEnd = Math.max(maxEnd, (project.audio.music.startOffset || 0) + (project.audio.music.duration || 0));
+      }
+      for (const t of project.audio.tracks) {
+        if (t.kind === kind) {
+          maxEnd = Math.max(maxEnd, (t.startOffset || 0) + (t.duration || 0));
+        }
+      }
+      startOffset = Number(maxEnd.toFixed(2));
+    }
+
     project.audio.tracks.push({
       id: uuidv4().slice(0, 8),
       kind,
       filename: uniqueName,
       originalName: req.file.originalname,
       duration,
-      volume: kind === 'music' ? 0.25 : 0.9,
-      startOffset: 0,
-      loop: kind === 'music',
+      volume: kind === 'music' ? 0.25 : kind === 'narration' ? 1.0 : 0.9,
+      startOffset,
+      loop: req.body?.loop === 'true' ? true : false,
       peaks
     });
 

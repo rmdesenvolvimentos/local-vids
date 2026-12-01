@@ -1,5 +1,5 @@
 import React, { useRef, useEffect, useState } from 'react';
-import { Trash2, ZoomIn, ZoomOut, Move, Sparkles, CopyPlus, ClipboardCopy, ClipboardPaste, PlusSquare, Type, Scissors } from 'lucide-react';
+import { Trash2, ZoomIn, ZoomOut, Move, Sparkles, CopyPlus, ClipboardCopy, ClipboardPaste, PlusSquare, Type, Scissors, Repeat } from 'lucide-react';
 import { formatTime, findSceneAtTime } from '../utils/time';
 
 function WaveformCanvas({ peaks, duration, pxPerSec, color, height = 40 }) {
@@ -374,6 +374,32 @@ export default function TimelinePanel({
               </button>
               <button
                 onClick={() => {
+                  if (selectedAudioTrack === 'narration' && narration) {
+                    onUpdateAudioSettings?.('narration', { loop: !narration.loop });
+                  } else if (selectedAudioTrack === 'music' && music) {
+                    onUpdateAudioSettings?.('music', { loop: music.loop === false });
+                  } else if (selectedAudioTrack.startsWith('track:')) {
+                    const id = selectedAudioTrack.slice(6);
+                    const tr = extraTracks.find((t) => t.id === id);
+                    if (tr) onUpdateAudioTrack?.(id, { loop: !tr.loop });
+                  }
+                }}
+                title="Alternar entre continuar tocando (Loop) ou parar no final"
+                className={`flex items-center gap-1 px-2 py-1 rounded border cursor-pointer whitespace-nowrap shrink-0 ${
+                  (selectedAudioTrack === 'music' ? music?.loop !== false : selectedAudioTrack === 'narration' ? Boolean(narration?.loop) : Boolean(extraTracks.find((t) => `track:${t.id}` === selectedAudioTrack)?.loop))
+                    ? 'bg-sky-600/25 border-sky-500/40 text-sky-200'
+                    : 'bg-[#10131b] border-white/10 text-slate-300 hover:bg-white/10'
+                }`}
+              >
+                <Repeat className="w-3.5 h-3.5" />
+                <span>
+                  {(selectedAudioTrack === 'music' ? music?.loop !== false : selectedAudioTrack === 'narration' ? Boolean(narration?.loop) : Boolean(extraTracks.find((t) => `track:${t.id}` === selectedAudioTrack)?.loop))
+                    ? 'Repetir (Loop)'
+                    : 'Parar no Final'}
+                </span>
+              </button>
+              <button
+                onClick={() => {
                   if (selectedAudioTrack.startsWith('track:')) {
                     onDeleteAudioTrack?.(selectedAudioTrack.slice(6));
                   } else {
@@ -645,9 +671,39 @@ export default function TimelinePanel({
                   title="Arraste para cortar o final"
                 />
               </div>
-            ) : (
+            ) : extraTracks.filter((t) => t.kind === 'narration').length === 0 ? (
               <span className="px-3 text-[11px] text-slate-600">Trilha de Narração (vazia)</span>
-            )}
+            ) : null}
+            {extraTracks.filter((t) => t.kind === 'narration').map((tr) => (
+              <div
+                key={tr.id}
+                onMouseDown={(e) => {
+                  onSelectScene(null);
+                  onSelectAudioTrack?.(`track:${tr.id}`);
+                  startAudioDrag(e, tr.startOffset, (val) => onUpdateAudioTrack?.(tr.id, { startOffset: val }));
+                }}
+                style={{ left: `${(tr.startOffset || 0) * pxPerSec}px` }}
+                title="Arraste para a esquerda ou direita para encaixar a narração"
+                className={`absolute top-1.5 bottom-1.5 bg-emerald-950/50 border rounded overflow-hidden flex items-center group cursor-grab active:cursor-grabbing ${
+                  selectedAudioTrack === `track:${tr.id}` ? 'border-emerald-300 ring-1 ring-emerald-400' : 'border-emerald-500/40'
+                }`}
+              >
+                <WaveformCanvas peaks={tr.peaks} duration={tr.duration} pxPerSec={pxPerSec} color="#34d399" height={42} />
+                <span className="absolute left-1.5 top-0.5 text-[9px] font-mono bg-black/70 text-emerald-300 px-1 rounded pointer-events-none">
+                  Nar: {tr.originalName} ({(tr.startOffset || 0).toFixed(1)}s)
+                </span>
+                <button
+                  onMouseDown={(e) => e.stopPropagation()}
+                  onClick={(e) => { e.stopPropagation(); onDeleteAudioTrack?.(tr.id); }}
+                  title="Remover narração (Delete / Canc)"
+                  className="absolute right-2.5 top-1 p-1 rounded bg-black/70 text-rose-400 hover:text-rose-300 opacity-0 group-hover:opacity-100 transition cursor-pointer z-10"
+                >
+                  <Trash2 className="w-3 h-3" />
+                </button>
+                <div onMouseDown={(e) => startAudioResizeLeft(e, tr, (p) => onUpdateAudioTrack?.(tr.id, p))} className="absolute top-0 left-0 bottom-0 w-2 cursor-ew-resize hover:bg-emerald-400/60 z-20" />
+                <div onMouseDown={(e) => startAudioResizeRight(e, tr, (p) => onUpdateAudioTrack?.(tr.id, p))} className="absolute top-0 right-0 bottom-0 w-2 cursor-ew-resize hover:bg-emerald-400/60 z-20" />
+              </div>
+            ))}
           </div>
 
           {/* Track 3: Music Waveform (Draggable) */}
@@ -704,13 +760,43 @@ export default function TimelinePanel({
                   title="Arraste para cortar o final"
                 />
               </div>
-            ) : (
+            ) : extraTracks.filter((t) => t.kind === 'music').length === 0 ? (
               <span className="px-3 text-[11px] text-slate-600">Trilha de Música (vazia)</span>
-            )}
+            ) : null}
+            {extraTracks.filter((t) => t.kind === 'music').map((tr) => (
+              <div
+                key={tr.id}
+                onMouseDown={(e) => {
+                  onSelectScene(null);
+                  onSelectAudioTrack?.(`track:${tr.id}`);
+                  startAudioDrag(e, tr.startOffset, (val) => onUpdateAudioTrack?.(tr.id, { startOffset: val }));
+                }}
+                style={{ left: `${(tr.startOffset || 0) * pxPerSec}px` }}
+                title="Arraste para a esquerda ou direita para posicionar a música"
+                className={`absolute top-1.5 bottom-1.5 bg-sky-950/50 border rounded overflow-hidden flex items-center group cursor-grab active:cursor-grabbing ${
+                  selectedAudioTrack === `track:${tr.id}` ? 'border-sky-300 ring-1 ring-sky-400' : 'border-sky-500/40'
+                }`}
+              >
+                <WaveformCanvas peaks={tr.peaks} duration={tr.duration} pxPerSec={pxPerSec} color="#38bdf8" height={42} />
+                <span className="absolute left-1.5 top-0.5 text-[9px] font-mono bg-black/70 text-sky-300 px-1 rounded pointer-events-none">
+                  Mús: {tr.originalName} ({(tr.startOffset || 0).toFixed(1)}s){tr.loop ? ' ↻' : ''}
+                </span>
+                <button
+                  onMouseDown={(e) => e.stopPropagation()}
+                  onClick={(e) => { e.stopPropagation(); onDeleteAudioTrack?.(tr.id); }}
+                  title="Remover música (Delete / Canc)"
+                  className="absolute right-2.5 top-1 p-1 rounded bg-black/70 text-rose-400 hover:text-rose-300 opacity-0 group-hover:opacity-100 transition cursor-pointer z-10"
+                >
+                  <Trash2 className="w-3 h-3" />
+                </button>
+                <div onMouseDown={(e) => startAudioResizeLeft(e, tr, (p) => onUpdateAudioTrack?.(tr.id, p))} className="absolute top-0 left-0 bottom-0 w-2 cursor-ew-resize hover:bg-sky-400/60 z-20" />
+                <div onMouseDown={(e) => startAudioResizeRight(e, tr, (p) => onUpdateAudioTrack?.(tr.id, p))} className="absolute top-0 right-0 bottom-0 w-2 cursor-ew-resize hover:bg-sky-400/60 z-20" />
+              </div>
+            ))}
           </div>
 
-          {/* Extra Soundtracks & SFX (Draggable) */}
-          {extraTracks.map((tr) => {
+          {/* Extra SFX Tracks (Draggable) */}
+          {extraTracks.filter((tr) => tr.kind === 'sfx').map((tr) => {
             const isSel = selectedAudioTrack === `track:${tr.id}`;
             const isSfx = tr.kind === 'sfx';
             return (

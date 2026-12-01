@@ -56,7 +56,9 @@ export default function LeftSidebar({
   const imgInputRef = useRef(null);
   const vidInputRef = useRef(null);
   const narrInputRef = useRef(null);
+  const seqNarrInputRef = useRef(null);
   const musicInputRef = useRef(null);
+  const seqMusicInputRef = useRef(null);
   const extraMusicInputRef = useRef(null);
   const sfxInputRef = useRef(null);
 
@@ -161,6 +163,16 @@ export default function LeftSidebar({
             e.target.value = '';
           }}
         />
+        <input
+          ref={seqNarrInputRef}
+          type="file"
+          accept="audio/*"
+          className="hidden"
+          onChange={(e) => {
+            if (e.target.files?.[0]) onAddAudioTrack?.('narration', e.target.files[0], { sequential: true, loop: false });
+            e.target.value = '';
+          }}
+        />
         <div className="bg-[#1b1f2b] p-3 rounded-lg border border-white/5 space-y-2">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-emerald-300 flex items-center gap-1.5">
@@ -192,6 +204,12 @@ export default function LeftSidebar({
                   {Math.round((narration.volume ?? 1) * 100)}%
                 </span>
               </div>
+              <button
+                onClick={() => seqNarrInputRef.current?.click()}
+                className="w-full py-1 px-2 rounded bg-emerald-600/15 hover:bg-emerald-600/25 border border-emerald-500/30 text-[11px] font-semibold text-emerald-300 cursor-pointer"
+              >
+                + Adicionar Narração ao Lado
+              </button>
             </div>
           ) : (
             <p className="text-[11px] text-slate-500">Nenhuma narração carregada</p>
@@ -206,6 +224,16 @@ export default function LeftSidebar({
           className="hidden"
           onChange={(e) => {
             if (e.target.files?.[0]) onUploadAudio('music', e.target.files[0]);
+            e.target.value = '';
+          }}
+        />
+        <input
+          ref={seqMusicInputRef}
+          type="file"
+          accept="audio/*"
+          className="hidden"
+          onChange={(e) => {
+            if (e.target.files?.[0]) onAddAudioTrack?.('music', e.target.files[0], { sequential: true, loop: false });
             e.target.value = '';
           }}
         />
@@ -240,7 +268,16 @@ export default function LeftSidebar({
                   {Math.round((music.volume ?? 0.25) * 100)}%
                 </span>
               </div>
-              <label className="flex items-center gap-2 text-[11px] text-slate-300 cursor-pointer pt-1">
+              <label className="flex items-center gap-2 text-[11px] text-slate-300 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={music.loop !== false}
+                  onChange={(e) => onUpdateAudioSettings('music', { loop: e.target.checked })}
+                  className="rounded accent-sky-500"
+                />
+                <span>Continuar tocando (Repetir / Loop)</span>
+              </label>
+              <label className="flex items-center gap-2 text-[11px] text-slate-300 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={autoDucking}
@@ -249,6 +286,12 @@ export default function LeftSidebar({
                 />
                 <span>Auto-Ducking (abaixar música na fala)</span>
               </label>
+              <button
+                onClick={() => seqMusicInputRef.current?.click()}
+                className="w-full py-1 px-2 rounded bg-sky-600/15 hover:bg-sky-600/25 border border-sky-500/30 text-[11px] font-semibold text-sky-300 cursor-pointer"
+              >
+                + Adicionar Música ao Lado
+              </button>
             </div>
           ) : (
             <p className="text-[11px] text-slate-500">Nenhuma música carregada</p>
@@ -298,9 +341,9 @@ export default function LeftSidebar({
           <div key={tr.id} className="bg-[#1b1f2b] p-2.5 rounded-lg border border-white/5 space-y-1.5">
             <div className="flex items-center justify-between gap-2">
               <span className={`text-[10px] font-bold uppercase px-1.5 py-0.5 rounded ${
-                tr.kind === 'sfx' ? 'bg-amber-500/20 text-amber-300' : 'bg-sky-500/20 text-sky-300'
+                tr.kind === 'sfx' ? 'bg-amber-500/20 text-amber-300' : tr.kind === 'narration' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-sky-500/20 text-sky-300'
               }`}>
-                {tr.kind === 'sfx' ? 'Efeito' : 'Trilha'}
+                {tr.kind === 'sfx' ? 'Efeito' : tr.kind === 'narration' ? 'Narração' : 'Trilha'}
               </span>
               <span className="text-[11px] text-slate-300 truncate flex-1">{tr.originalName}</span>
               <button
@@ -326,6 +369,15 @@ export default function LeftSidebar({
                 {Math.round((tr.volume ?? 0.8) * 100)}%
               </span>
             </div>
+            <label className="flex items-center gap-2 text-[10px] text-slate-400 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={Boolean(tr.loop)}
+                onChange={(e) => onUpdateAudioTrack?.(tr.id, { loop: e.target.checked })}
+                className="rounded accent-sky-500"
+              />
+              <span>{tr.loop ? 'Repetir (Loop)' : 'Parar no final dela'}</span>
+            </label>
           </div>
         ))}
       </div>

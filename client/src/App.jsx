@@ -558,11 +558,13 @@ export default function App() {
     }
   };
 
-  const handleAddAudioTrack = async (kind, file) => {
+  const handleAddAudioTrack = async (kind, file, opts = {}) => {
     setIsUploading(true);
     try {
       const formData = new FormData();
       formData.append('kind', kind);
+      formData.append('sequential', String(Boolean(opts.sequential)));
+      formData.append('loop', String(Boolean(opts.loop)));
       formData.append('file', file);
       const res = await fetch(`/api/projects/${project.id}/audio-tracks`, {
         method: 'POST',
@@ -571,7 +573,7 @@ export default function App() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Erro ao adicionar trilha');
       setProject(data.project);
-      showToast(`${kind === 'sfx' ? 'Efeito sonoro' : 'Trilha sonora'} adicionado!`);
+      showToast(`${kind === 'sfx' ? 'Efeito sonoro' : kind === 'narration' ? 'Narração em sequência' : 'Trilha sonora'} adicionado!`);
     } catch (err) {
       showToast(err.message);
     } finally {
