@@ -1,0 +1,17 @@
+@import "tailwindcss";
+
+/* Custom sleek scrollbars for timeline & scenes */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #141720;
+}
+::-webkit-scrollbar-thumb {
+  background: #2c3244;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #3e465e;
+}
