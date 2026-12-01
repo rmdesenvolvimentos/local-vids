@@ -169,10 +169,19 @@ export default function App() {
     const narrDur = narrObj?.duration || 0;
     const isNarrActive = Boolean(narrObj && t >= narrOffset && t < narrOffset + narrDur);
 
+    const calcFade = (elapsed, dur, fi, fo) => {
+      let m = 1;
+      if (fi > 0 && elapsed < fi) m = Math.min(m, Math.max(0, elapsed / fi));
+      if (fo > 0 && dur > 0 && elapsed > dur - fo) m = Math.min(m, Math.max(0, (dur - elapsed) / fo));
+      return m;
+    };
+
     if (narr && narrObj) {
-      narr.volume = Math.min(1, Math.max(0, narrObj.volume ?? 1));
+      const elapsed = t - narrOffset;
+      const fadeM = calcFade(elapsed, narrDur, narrObj.fadeIn || 0, narrObj.fadeOut || 0);
+      narr.volume = Math.min(1, Math.max(0, (narrObj.volume ?? 1) * fadeM));
       if (isNarrActive) {
-        const localT = narrTrim + (t - narrOffset);
+        const localT = narrTrim + elapsed;
         if (Math.abs(narr.currentTime - localT) > 0.35) narr.currentTime = localT;
         if (playing && narr.paused) narr.play().catch(() => {});
         if (!playing && !narr.paused) narr.pause();
@@ -188,10 +197,13 @@ export default function App() {
       const musLoop = musObj.loop !== false && musTrim === 0;
       const baseVol = musObj.volume ?? 0.25;
       const ducking = (project.audio.autoDucking ?? true) && isNarrActive;
-      mus.volume = Math.min(1, Math.max(0, ducking ? baseVol * 0.45 : baseVol));
+      const elapsed = t - musOffset;
+      const effDur = musLoop ? Math.max(0, totalDuration - musOffset) : musDur;
+      const fadeM = calcFade(elapsed, effDur, musObj.fadeIn || 0, musObj.fadeOut || 0);
+      mus.volume = Math.min(1, Math.max(0, (ducking ? baseVol * 0.45 : baseVol) * fadeM));
       const isMusActive = t >= musOffset && (musLoop || t < musOffset + musDur);
       if (isMusActive && musDur > 0) {
-        const localT = musLoop ? (t - musOffset) % musDur : musTrim + (t - musOffset);
+        const localT = musLoop ? elapsed % musDur : musTrim + elapsed;
         if (Math.abs(mus.currentTime - localT) > 0.35) mus.currentTime = localT;
         if (playing && mus.paused) mus.play().catch(() => {});
         if (!playing && !mus.paused) mus.pause();
@@ -209,10 +221,13 @@ export default function App() {
       const trLoop = Boolean(tr.loop) && trTrim === 0;
       const baseVol = tr.volume ?? 0.8;
       const ducking = tr.kind === 'music' && (project.audio?.autoDucking ?? true) && isNarrActive;
-      el.volume = Math.min(1, Math.max(0, ducking ? baseVol * 0.45 : baseVol));
+      const elapsed = t - trOffset;
+      const effDur = trLoop ? Math.max(0, totalDuration - trOffset) : trDur;
+      const fadeM = calcFade(elapsed, effDur, tr.fadeIn || 0, tr.fadeOut || 0);
+      el.volume = Math.min(1, Math.max(0, (ducking ? baseVol * 0.45 : baseVol) * fadeM));
       const active = t >= trOffset && (trLoop || t < trOffset + trDur);
       if (active && trDur > 0) {
-        const localT = trLoop ? (t - trOffset) % trDur : trTrim + (t - trOffset);
+        const localT = trLoop ? elapsed % trDur : trTrim + elapsed;
         if (Math.abs(el.currentTime - localT) > 0.35) el.currentTime = localT;
         if (playing && el.paused) el.play().catch(() => {});
         if (!playing && !el.paused) el.pause();

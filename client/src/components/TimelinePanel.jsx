@@ -398,6 +398,50 @@ export default function TimelinePanel({
                     : 'Parar no Final'}
                 </span>
               </button>
+
+              {(() => {
+                const curClip = selectedAudioTrack === 'narration'
+                  ? narration
+                  : selectedAudioTrack === 'music'
+                    ? music
+                    : extraTracks.find((t) => `track:${t.id}` === selectedAudioTrack);
+                if (!curClip) return null;
+                const updateCur = (patch) => {
+                  if (selectedAudioTrack === 'narration') onUpdateAudioSettings?.('narration', patch);
+                  else if (selectedAudioTrack === 'music') onUpdateAudioSettings?.('music', patch);
+                  else onUpdateAudioTrack?.(selectedAudioTrack.slice(6), patch);
+                };
+                return (
+                  <div className="flex items-center gap-2 shrink-0">
+                    <label className="flex items-center gap-1 text-[11px] text-slate-300" title="Dissolvenza in entrata (Fade In em segundos)">
+                      <span>Fade In:</span>
+                      <input
+                        type="number"
+                        min="0"
+                        max="30"
+                        step="0.5"
+                        value={Number((curClip.fadeIn || 0).toFixed(1))}
+                        onChange={(e) => updateCur({ fadeIn: Math.max(0, parseFloat(e.target.value) || 0) })}
+                        className="w-12 bg-[#0f1117] border border-white/10 rounded px-1 py-0.5 text-xs text-white"
+                      />
+                      <span className="text-slate-500">s</span>
+                    </label>
+                    <label className="flex items-center gap-1 text-[11px] text-slate-300" title="Dissolvenza in uscita (Fade Out em segundos)">
+                      <span>Fade Out:</span>
+                      <input
+                        type="number"
+                        min="0"
+                        max="30"
+                        step="0.5"
+                        value={Number((curClip.fadeOut || 0).toFixed(1))}
+                        onChange={(e) => updateCur({ fadeOut: Math.max(0, parseFloat(e.target.value) || 0) })}
+                        className="w-12 bg-[#0f1117] border border-white/10 rounded px-1 py-0.5 text-xs text-white"
+                      />
+                      <span className="text-slate-500">s</span>
+                    </label>
+                  </div>
+                );
+              })()}
               <button
                 onClick={() => {
                   if (selectedAudioTrack.startsWith('track:')) {

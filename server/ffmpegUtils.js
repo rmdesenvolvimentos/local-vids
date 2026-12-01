@@ -652,8 +652,12 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         audioArgs.push('-i', narrationFile);
         const narrTrim = Number(project.audio?.narration?.trimStart || 0);
         const narrDur = Number(project.audio?.narration?.duration || videoDur);
+        const narrFi = Number(project.audio?.narration?.fadeIn || 0);
+        const narrFo = Number(project.audio?.narration?.fadeOut || 0);
+        const fiPart = narrFi > 0 ? `,afade=t=in:st=0:d=${narrFi.toFixed(3)}` : '';
+        const foPart = narrFo > 0 ? `,afade=t=out:st=${Math.max(0, narrDur - narrFo).toFixed(3)}:d=${narrFo.toFixed(3)}` : '';
         const delayPart = narrDelay > 0 ? `,adelay=${narrDelay}|${narrDelay}` : '';
-        filterParts.push(`[${inputIdx}:a]atrim=start=${narrTrim.toFixed(3)}:duration=${narrDur.toFixed(3)},asetpts=PTS-STARTPTS,volume=${narrVol},aresample=48000${delayPart}[narr]`);
+        filterParts.push(`[${inputIdx}:a]atrim=start=${narrTrim.toFixed(3)}:duration=${narrDur.toFixed(3)},asetpts=PTS-STARTPTS${fiPart}${foPart},volume=${narrVol},aresample=48000${delayPart}[narr]`);
         mixLabels.push('[narr]');
         inputIdx++;
       }
@@ -661,6 +665,8 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         const musTrim = Number(project.audio?.music?.trimStart || 0);
         const musDur = Number(project.audio?.music?.duration || videoDur);
         const musLoop = project.audio?.music?.loop !== false;
+        const musFi = Number(project.audio?.music?.fadeIn || 0);
+        const musFo = Number(project.audio?.music?.fadeOut || 0);
         if (musLoop && musTrim === 0) {
           audioArgs.push('-stream_loop', '-1', '-i', musicFile);
         } else {
@@ -668,9 +674,12 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         }
         const delayPart = musicDelay > 0 ? `,adelay=${musicDelay}|${musicDelay}` : '';
         const trimFilter = musLoop && musTrim === 0
-          ? `atrim=0:${videoDur.toFixed(3)}`
+          ? `atrim=0:${videoDur.toFixed(3)},asetpts=PTS-STARTPTS`
           : `atrim=start=${musTrim.toFixed(3)}:duration=${musDur.toFixed(3)},asetpts=PTS-STARTPTS`;
-        filterParts.push(`[${inputIdx}:a]${trimFilter},volume=${musicVol},aresample=48000${delayPart}[mus]`);
+        const effectiveDur = musLoop && musTrim === 0 ? Math.max(0, videoDur - (musicDelay / 1000)) : musDur;
+        const fiPart = musFi > 0 ? `,afade=t=in:st=0:d=${musFi.toFixed(3)}` : '';
+        const foPart = musFo > 0 ? `,afade=t=out:st=${Math.max(0, effectiveDur - musFo).toFixed(3)}:d=${musFo.toFixed(3)}` : '';
+        filterParts.push(`[${inputIdx}:a]${trimFilter}${fiPart}${foPart},volume=${musicVol},aresample=48000${delayPart}[mus]`);
         if (autoDucking && narrInputIdx !== null) {
           const narrTrim = Number(project.audio?.narration?.trimStart || 0);
           const narrDur = Number(project.audio?.narration?.duration || videoDur);
@@ -690,12 +699,17 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         const trVol = tr.volume ?? 0.8;
         const trTrim = Number(tr.trimStart || 0);
         const trDur = Number(tr.duration || videoDur);
+        const trFi = Number(tr.fadeIn || 0);
+        const trFo = Number(tr.fadeOut || 0);
+        const effectiveDur = (tr.loop && trTrim === 0) ? Math.max(0, videoDur - (trDelay / 1000)) : trDur;
+        const fiPart = trFi > 0 ? `,afade=t=in:st=0:d=${trFi.toFixed(3)}` : '';
+        const foPart = trFo > 0 ? `,afade=t=out:st=${Math.max(0, effectiveDur - trFo).toFixed(3)}:d=${trFo.toFixed(3)}` : '';
         if (tr.loop && trTrim === 0) {
           audioArgs.push('-stream_loop', '-1', '-i', tr.fullPath);
-          filterParts.push(`[${inputIdx}:a]volume=${trVol},aresample=48000${delayPart},atrim=0:${videoDur.toFixed(3)}[tr_${ti}]`);
+          filterParts.push(`[${inputIdx}:a]atrim=0:${videoDur.toFixed(3)},asetpts=PTS-STARTPTS${fiPart}${foPart},volume=${trVol},aresample=48000${delayPart}[tr_${ti}]`);
         } else {
           audioArgs.push('-i', tr.fullPath);
-          filterParts.push(`[${inputIdx}:a]atrim=start=${trTrim.toFixed(3)}:duration=${trDur.toFixed(3)},asetpts=PTS-STARTPTS,volume=${trVol},aresample=48000${delayPart}[tr_${ti}]`);
+          filterParts.push(`[${inputIdx}:a]atrim=start=${trTrim.toFixed(3)}:duration=${trDur.toFixed(3)},asetpts=PTS-STARTPTS${fiPart}${foPart},volume=${trVol},aresample=48000${delayPart}[tr_${ti}]`);
         }
         mixLabels.push(`[tr_${ti}]`);
         inputIdx++;

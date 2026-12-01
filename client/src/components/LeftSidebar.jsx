@@ -277,6 +277,32 @@ export default function LeftSidebar({
                 />
                 <span>Continuar tocando (Repetir / Loop)</span>
               </label>
+              <div className="grid grid-cols-2 gap-1.5">
+                <label className="text-[10px] text-slate-400 flex items-center justify-between bg-[#0f1117] px-2 py-1 rounded border border-white/5">
+                  <span>Fade In (s)</span>
+                  <input
+                    type="number"
+                    min="0"
+                    max="30"
+                    step="0.5"
+                    value={Number((music.fadeIn || 0).toFixed(1))}
+                    onChange={(e) => onUpdateAudioSettings('music', { fadeIn: Math.max(0, parseFloat(e.target.value) || 0) })}
+                    className="w-10 bg-transparent text-right text-white focus:outline-none"
+                  />
+                </label>
+                <label className="text-[10px] text-slate-400 flex items-center justify-between bg-[#0f1117] px-2 py-1 rounded border border-white/5">
+                  <span>Fade Out (s)</span>
+                  <input
+                    type="number"
+                    min="0"
+                    max="30"
+                    step="0.5"
+                    value={Number((music.fadeOut || 0).toFixed(1))}
+                    onChange={(e) => onUpdateAudioSettings('music', { fadeOut: Math.max(0, parseFloat(e.target.value) || 0) })}
+                    className="w-10 bg-transparent text-right text-white focus:outline-none"
+                  />
+                </label>
+              </div>
               <label className="flex items-center gap-2 text-[11px] text-slate-300 cursor-pointer">
                 <input
                   type="checkbox"
@@ -378,6 +404,32 @@ export default function LeftSidebar({
               />
               <span>{tr.loop ? 'Repetir (Loop)' : 'Parar no final dela'}</span>
             </label>
+            <div className="grid grid-cols-2 gap-1.5">
+              <label className="text-[10px] text-slate-400 flex items-center justify-between bg-[#0f1117] px-2 py-1 rounded border border-white/5">
+                <span>Fade In (s)</span>
+                <input
+                  type="number"
+                  min="0"
+                  max="30"
+                  step="0.5"
+                  value={Number((tr.fadeIn || 0).toFixed(1))}
+                  onChange={(e) => onUpdateAudioTrack?.(tr.id, { fadeIn: Math.max(0, parseFloat(e.target.value) || 0) })}
+                  className="w-10 bg-transparent text-right text-white focus:outline-none"
+                />
+              </label>
+              <label className="text-[10px] text-slate-400 flex items-center justify-between bg-[#0f1117] px-2 py-1 rounded border border-white/5">
+                <span>Fade Out (s)</span>
+                <input
+                  type="number"
+                  min="0"
+                  max="30"
+                  step="0.5"
+                  value={Number((tr.fadeOut || 0).toFixed(1))}
+                  onChange={(e) => onUpdateAudioTrack?.(tr.id, { fadeOut: Math.max(0, parseFloat(e.target.value) || 0) })}
+                  className="w-10 bg-transparent text-right text-white focus:outline-none"
+                />
+              </label>
+            </div>
           </div>
         ))}
       </div>
